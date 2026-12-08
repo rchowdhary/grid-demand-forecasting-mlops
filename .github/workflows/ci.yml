@@ -1,0 +1,29 @@
+name: Production ML Engineering CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install scoped CI dependencies
+        run: python -m pip --isolated install --index-url https://pypi.org/simple -r requirements-ci.txt
+      - name: Check dependency consistency
+        run: python -m pip check
+      - name: Run allowlisted Python regression
+        run: python -B scripts/run_ci_checks.py --repo "$GITHUB_WORKSPACE" --phase tests
+      - name: Build isolated images and verify synthetic serving
+        run: python -B scripts/run_ci_checks.py --repo "$GITHUB_WORKSPACE" --phase containers --docker-context default

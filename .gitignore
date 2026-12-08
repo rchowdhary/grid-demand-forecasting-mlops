@@ -1,0 +1,31 @@
+# Local Python and test outputs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+# Data, model, tracking and evidence outputs
+artifacts/
+data/
+models/
+mlruns/
+mlartifacts/
+evidence/
+runs/
+private/
+WP-04.5-synthetic-pipeline-runs-v1/
+wp03-mlflow-*/
+*.joblib
+*.pkl
+*.pickle
+*.sqlite*
+*.db
+*.zip
+# Local secrets; ignore rules do not replace a release allowlist
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

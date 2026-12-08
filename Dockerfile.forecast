@@ -1,0 +1,13 @@
+FROM docker.io/library/python@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app
+COPY requirements-serving.txt /app/requirements-serving.txt
+RUN python -m pip --isolated install --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple --report /app/install-report.json -r /app/requirements-serving.txt \
+    && python -m pip check
+RUN groupadd --gid 10001 forecast && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin forecast
+COPY forecast_api/__init__.py forecast_api/main.py forecast_api/schemas.py /app/forecast_api/
+COPY grid_demand/__init__.py grid_demand/forecast_contract.py grid_demand/forecasting_core.py grid_demand/serving_contract.py grid_demand/serving_features.py grid_demand/serving_predictor.py /app/grid_demand/
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 CMD ["python", "-c", "import json, urllib.request; r=urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200 and json.load(r) == {'status':'ok'}"]
+CMD ["python", "-m", "uvicorn", "forecast_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers", "--no-access-log"]
